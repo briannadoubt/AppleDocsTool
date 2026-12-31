@@ -455,3 +455,15 @@ import Testing
 
     #expect(pid == nil)
 }
+
+@Test func parseTestOutputTerminatedProcessWithPassingCases() {
+    let output = "Test Case '-[FixtureTests.FixtureTests testPassing]' passed (0.001 seconds)."
+    let result = OutputParser.parseTestOutput(ProcessRunner.Result(
+        exitCode: 0, stdout: output, stderr: "", duration: 60, wasTerminated: true
+    ))
+    #expect(!result.success)
+    #expect(result.passed == 1)
+    #expect(result.failed == 0)
+    #expect(result.duration == 60)
+    #expect(result.summary.contains("Test run failed"))
+}

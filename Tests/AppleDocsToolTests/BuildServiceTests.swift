@@ -182,3 +182,49 @@ import Testing
 // NOTE: Removed trivial struct property tests (destinationProperties, schemeProperties,
 // diagnosticSeverityValues, buildDiagnosticProperties) - they only tested that Swift
 // structs store values correctly, not actual application logic.
+
+@Test func swiftTestReportsIncompleteTestProcess() async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let tests = root.appendingPathComponent("Tests/FixtureTests", isDirectory: true)
+    try FileManager.default.createDirectory(at: tests, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+
+    try """
+    // swift-tools-version: 6.0
+    import PackageDescription
+    let package = Package(name: "Fixture", targets: [.testTarget(name: "FixtureTests")])
+    """.write(to: root.appendingPathComponent("Package.swift"), atomically: true, encoding: .utf8)
+    try """
+    import Darwin
+    import XCTest
+    final class FixtureTests: XCTestCase {
+        func testAPasses() { XCTAssertTrue(true) }
+        func testBExits() { exit(17) }
+    }
+    """.write(to: tests.appendingPathComponent("FixtureTests.swift"), atomically: true, encoding: .utf8)
+
+    let service = BuildService()
+    let passing = try await service.swiftTest(at: root.path, filter: "testAPasses")
+    #expect(passing.success)
+    #expect(passing.passed == 1)
+
+    let partial = try await service.swiftTest(at: root.path)
+    #expect(!partial.success)
+    #expect(partial.passed == 1)
+    #expect(partial.failed == 0)
+    #expect(!partial.summary.contains("All"))
+}
+
+@Test func xcodeTestReportsFailureBeforeAnyCases() async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    let project = root.appendingPathComponent("Invalid.xcodeproj", isDirectory: true)
+    try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+
+    // An existing directory that cannot be opened as an Xcode project causes
+    // xcodebuild to exit nonzero before any test cases are produced.
+    let result = try await BuildService().xcodeTest(at: project.path, scheme: "Invalid")
+    #expect(!result.success)
+    #expect(result.totalTests == 0)
+    #expect(!result.summary.contains("All"))
+}

@@ -108,28 +108,7 @@ actor BuildService {
             timeout: 600  // 10 minutes for tests
         )
 
-        let combinedOutput = result.stdout + "\n" + result.stderr
-        let testResult = OutputParser.parseTestOutput(combinedOutput)
-
-        // If no test cases were parsed but we have output, create a basic result
-        if testResult.testCases.isEmpty && result.exitCode != 0 {
-            let (errors, _) = OutputParser.parseBuildOutput(combinedOutput)
-            if !errors.isEmpty {
-                // Build failed before tests could run
-                return TestResult(
-                    success: false,
-                    duration: result.duration,
-                    totalTests: 0,
-                    passed: 0,
-                    failed: 0,
-                    skipped: 0,
-                    testCases: [],
-                    codeCoverage: nil
-                )
-            }
-        }
-
-        return testResult
+        return OutputParser.parseTestOutput(result)
     }
 
     /// Run a Swift package executable
@@ -314,8 +293,7 @@ actor BuildService {
             timeout: 900  // 15 minutes for tests
         )
 
-        let combinedOutput = result.stdout + "\n" + result.stderr
-        return OutputParser.parseTestOutput(combinedOutput)
+        return OutputParser.parseTestOutput(result)
     }
 
     /// List schemes for a project
