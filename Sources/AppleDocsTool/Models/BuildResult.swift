@@ -90,6 +90,8 @@ struct TestResult: Codable, Sendable {
     var summary: String {
         if success {
             return "All \(totalTests) test(s) passed in \(String(format: "%.1f", duration))s"
+        } else if failed == 0 {
+            return "Test run failed in \(String(format: "%.1f", duration))s; \(passed) of \(totalTests) reported test(s) passed"
         } else {
             return "\(failed) of \(totalTests) test(s) failed in \(String(format: "%.1f", duration))s"
         }

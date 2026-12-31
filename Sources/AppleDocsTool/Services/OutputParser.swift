@@ -185,6 +185,24 @@ struct OutputParser {
 
     // MARK: - Test Output Parsing
 
+    /// Reconcile parsed cases with the actual outcome of the test process.
+    /// A failed or terminated runner can report passing cases before it exits.
+    static func parseTestOutput(_ result: ProcessRunner.Result) -> TestResult {
+        let parsed = parseTestOutput(result.stdout + "\n" + result.stderr)
+        guard result.exitCode != 0 || result.wasTerminated else { return parsed }
+
+        return TestResult(
+            success: false,
+            duration: result.duration,
+            totalTests: parsed.totalTests,
+            passed: parsed.passed,
+            failed: parsed.failed,
+            skipped: parsed.skipped,
+            testCases: parsed.testCases,
+            codeCoverage: parsed.codeCoverage
+        )
+    }
+
     /// Parse Swift test output into structured test results
     static func parseTestOutput(_ output: String) -> TestResult {
         var testCases: [TestCase] = []
